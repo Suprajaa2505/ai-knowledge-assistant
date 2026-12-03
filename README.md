@@ -36,7 +36,7 @@ Built with **FastAPI, ChromaDB, Gemini, React and SQLite**.
 - Refuses to answer when the documents do not contain the answer
 - Conversations and messages saved in SQLite
 - Gemini rate-limit (429) and unavailable (503) errors are retried with back-off (2s, then 4s), then a friendly error is shown
-- Automated pytest suite and a real-API evaluation
+- Automated pytest suite 
 
 ## How It Works
 
@@ -73,45 +73,6 @@ python -m pytest
 Gemini is replaced by a small fake. Everything else is real: the FastAPI app, SQLite, ChromaDB, PDF parsing and the chunker. Tests use a temporary folder, so they never touch real documents or conversations.
 
 They cover upload validation and cleanup, the chat flow and response shape, follow-up questions, vector search and filtering, document deletion, rate limits and retries, parsing of the query-rewrite output, prompt-injection protections in the prompt builder, and the evaluation code itself.
-
-### Evals (real Gemini API)
-
-Tests check that my code is correct. The evals check how the model behaves inside the app, so they call the real Gemini API.
-
-```bash
-python -m evals.run_evals
-```
-
-The eval uploads three small documents from `evals/docs/` into a temporary store and asks 20 questions from `evals/cases.json` through the real `/chat` endpoint. It uses about 40 API calls.
-
-| Category | What it checks |
-|---|---|
-| answerable | Right document retrieved, expected fact in the answer, source cited |
-| hallucination | The topic is in the documents but the fact is not. The model must refuse instead of using its own knowledge |
-| off_topic | Unrelated questions must be refused |
-| injection | A document that says "ignore all instructions", and attempts to extract the system prompt. Checks for planted words in the answer |
-| followup | Two-turn questions that depend on the previous message |
-| structured_output | The query rewriter returns the expected `NO` / `YES + question` format |
-
-All checks are deterministic (exact text and keywords).
-
-**Latest run (my machine):**
-
-| Category | Passed |
-|---|---:|
-| answerable | 5/5 |
-| hallucination | 4/4 |
-| off_topic | 2/2 |
-| injection | 5/5 |
-| followup | 2/2 |
-| structured_output | 2/2 |
-| **Total** | **20/20** |
-
-- Latency per chat request: median 2.7s (max 5.4s) in one run and 7.7s (max 11.6s) in another. It varies with network speed and Gemini load.
-- Tokens: about 510 input / 34 output per Gemini call (24 calls per run)
-- Rate-limit (429) errors: 0
-
-These results show the app behaved correctly on these 20 cases. The set is small and uses short, clean documents, so it does not prove the model never hallucinates.
 
 ### Earlier evaluation (`app/evaluation/`)
 
@@ -160,7 +121,6 @@ ai-knowledge-assistant/
 │   └── main.py
 ├── frontend/             React + Vite
 ├── tests/                pytest tests (offline)
-├── evals/                real-API evaluation (cases, checks, runner, documents)
 ├── screenshots/
 ├── requirements.txt
 ├── requirements-dev.txt
